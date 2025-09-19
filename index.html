@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScentDiary - AI Perfume Suggester</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --primary-text-color: #e0e0e0;
+            --secondary-text-color: #a0a0a0;
+            --accent-color: #E6B33D;
+            --accent-hover-color: #cda236;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --danger-color: #e57373;
+            --shadow-color: rgba(0, 0, 0, 0.5);
+            --font-family: 'Inter', sans-serif;
+        }
+        .light-mode {
+            --bg-color: #f7f2e9;
+            --surface-color: #ffffff;
+            --primary-text-color: #2c2c2c;
+            --secondary-text-color: #757575;
+            --accent-color: #bf8f2c;
+            --accent-hover-color: #a67c26;
+            --border-color: #e0e0e0;
+            --danger-color: #ef5350;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--primary-text-color);
+            line-height: 1.6;
+            transition: background-color 0.4s, color 0.4s;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        #auth-screen { display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .auth-container { width: 100%; max-width: 400px; padding: 2.5rem; background-color: var(--surface-color); border-radius: 16px; box-shadow: 0 8px 30px var(--shadow-color); }
+        .auth-container h2 { text-align: center; margin-bottom: 2rem; }
+        .auth-toggle-link { display: block; text-align: center; margin-top: 1.5rem; color: var(--accent-color); cursor: pointer; }
+        #login-form, #register-form { display: none; }
+        #login-form.active, #register-form.active { display: block; }
+        #auth-error { color: var(--danger-color); text-align: center; margin-top: 1rem; min-height: 1.2em; }
+
+        #app-screen { display: none; }
+
+        header { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--border-color); margin-bottom: 1rem; }
+        .logo { display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 600; }
+        .logo svg { width: 32px; height: 32px; fill: var(--accent-color); }
+        .header-controls { display: flex; align-items: center; gap: 1rem; }
+        .user-email { font-size: 0.8rem; color: var(--secondary-text-color); display: none; }
+
+        nav { display: flex; list-style: none; background-color: var(--surface-color); border-radius: 50px; padding: 5px; box-shadow: 0 4px 12px var(--shadow-color); }
+        nav a { text-decoration: none; color: var(--secondary-text-color); padding: 10px 20px; border-radius: 30px; font-weight: 500; transition: all 0.3s; }
+        nav a.active { background-color: var(--accent-color); color: #121212; }
+
+        .app-section { display: none; animation: fadeIn 0.6s ease-in-out; }
+        .app-section.active { display: block; }
+        .section-header { text-align: center; margin: 2rem 0; }
+        .section-header h2 { font-size: 2rem; margin-bottom: 0.5rem; }
+        .section-header p { font-size: 1rem; color: var(--secondary-text-color); max-width: 600px; margin: 0 auto; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 1rem; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 6px 15px rgba(0,0,0,0.2); }
+        .btn-primary { background-image: linear-gradient(45deg, var(--accent-color), var(--accent-hover-color)); color: #121212; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .btn-secondary { background-color: transparent; color: var(--primary-text-color); border: 1px solid var(--border-color); }
+        .btn-secondary:hover { background-color: var(--border-color); }
+        .btn-danger { background-color: var(--danger-color); color: white; }
+
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: var(--secondary-text-color); }
+        .form-control { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--surface-color); color: var(--primary-text-color); font-size: 1rem; transition: border-color 0.3s, box-shadow 0.3s; }
+        .form-control:focus { outline: none; border-color: var(--accent-color); box-shadow: 0 0 0 3px rgba(230, 179, 61, 0.2); }
+
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+        .card { background: var(--surface-color); padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 0.5rem; transition: transform 0.3s, box-shadow 0.3s; position: relative; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px var(--shadow-color); }
+        .card h3 { font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card h3 small { font-weight: 400; color: var(--secondary-text-color); font-size: 0.8rem; display: block; }
+        .card p { color: var(--secondary-text-color); font-size: 0.9rem; flex-grow: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-actions { display: flex; gap: 0.5rem; margin-top: auto; padding-top: 0.5rem; }
+        .card-actions .btn { padding: 6px 12px; font-size: 0.8rem; }
+        
+        #diary-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+        .diary-entry { background-color: var(--surface-color); padding: 1.25rem; border-radius: 12px; border-top: 4px solid var(--accent-color); display: flex; flex-direction: column; transition: transform 0.3s; }
+        .diary-entry:hover { transform: translateY(-5px); }
+        
+        #suggestion-result { margin-top: 2rem; padding: 2rem; border-radius: 12px; display: none; background: radial-gradient(circle, var(--bg-color) 0%, var(--surface-color) 100%); text-align: center; }
+        #suggestion-result h3 { color: var(--accent-color); }
+
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8); backdrop-filter: blur(5px); }
+        .modal-content { background-color: var(--surface-color); margin: 10% auto; padding: 2rem; border-radius: 16px; width: 90%; max-width: 500px; animation: slideIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); border-top: 4px solid var(--accent-color); }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .close-button { color: var(--secondary-text-color); font-size: 28px; font-weight: bold; cursor: pointer; }
+
+        .spinner { border: 4px solid var(--border-color); border-top: 4px solid var(--accent-color); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 1rem auto; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .analytics-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+        .chart-container { background: var(--surface-color); padding: 1.5rem; border-radius: 12px; }
+        .chart-title { margin-bottom: 1.5rem; font-size: 1.2rem; font-weight: 600; }
+        .bar-chart { display: flex; flex-direction: column; gap: 12px; }
+        .bar { display: flex; align-items: center; gap: 1rem; }
+        .bar-label { width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; }
+        .bar-fill { height: 25px; background-image: linear-gradient(90deg, var(--accent-hover-color), var(--accent-color)); border-radius: 5px; color: #121212; font-size: 0.8rem; text-align: right; padding: 4px 8px; white-space: nowrap; }
+        .pie-chart { display: flex; justify-content: center; align-items: center; gap: 2rem; flex-wrap: wrap; }
+        .pie { width: 150px; height: 150px; border-radius: 50%; }
+        .pie-legend { display: flex; flex-direction: column; gap: 8px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+        .legend-color { width: 15px; height: 15px; border-radius: 3px; }
+        
+        @media (min-width: 768px) { .user-email { display: block; } .analytics-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { header { flex-direction: column; gap: 1rem; } nav { width: 100%; justify-content: space-around; } nav a { padding: 8px 12px; font-size: 0.9rem; } .section-header h2 { font-size: 1.8rem; } .btn { padding: 10px 18px; font-size: 0.9rem; } }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-container">
+            <form id="login-form" class="active">
+                <h2>Welcome Back</h2>
+                <div class="form-group"><label for="login-email">Email</label><input type="email" id="login-email" class="form-control" required></div>
+                <div class="form-group"><label for="login-password">Password</label><input type="password" id="login-password" class="form-control" required></div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                <a class="auth-toggle-link" onclick="toggleAuthForms()">Don't have an account? Register</a>
+            </form>
+            <form id="register-form">
+                <h2>Create Account</h2>
+                <div class="form-group"><label for="register-email">Email</label><input type="email" id="register-email" class="form-control" required></div>
+                <div class="form-group"><label for="register-password">Password</label><input type="password" id="register-password" class="form-control" required></div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Register</button>
+                <a class="auth-toggle-link" onclick="toggleAuthForms()">Already have an account? Login</a>
+            </form>
+            <p id="auth-error"></p>
+        </div>
+    </div>
+    
+    <div id="app-screen" class="container">
+        <header>
+            <div class="logo">
+                <svg viewBox="0 0 24 24"><path d="M16,2.023c-1.393,0-2.5,1.809-2.5,4.043c0,1.93,0.88,3.588,2.05,4.354L12,22h2.5l2.05-8.051 c1.17-0.766,2.05-2.424,2.05-4.354C18.5,3.832,17.393,2.023,16,2.023z M16,4.023c0.828,0,1.5,1.373,1.5,3.043s-0.672,3.043-1.5,3.043 s-1.5-1.373-1.5-3.043S15.172,4.023,16,4.023z M10.45,13.977L7,22h2.5l2.05-8.051C10.67,13.18,9.5,11.5,9.5,9.5 c0-2.485,1.567-4.5,3.5-4.5V3c-2.761,0-5,2.239-5,5C8,10.29,8.88,12.28,10.45,13.977z"></path></svg>
+                <span>ScentDiary</span>
+            </div>
+            <div class="header-controls">
+                <span class="user-email" id="user-email-display"></span>
+                <button class="btn btn-secondary" id="logout-btn">Logout</button>
+            </div>
+        </header>
+
+        <nav id="app-nav">
+            <a href="#suggest" class="active">Suggest</a>
+            <a href="#collection">Collection</a>
+            <a href="#diary">Diary</a>
+            <a href="#analytics">Analytics</a>
+        </nav>
+
+        <main>
+            <section id="suggest" class="app-section active">
+                <div class="section-header"><h2 >AI Scent Suggester</h2><p>Let AI pick the perfect scent for your situation.</p></div>
+                <div id="suggester-box" style="max-width: 600px; margin: auto; background: var(--surface-color); padding: 2rem; border-radius: 12px; text-align: center;">
+                    <div class="form-group">
+                        <label for="occasion">What's the Occasion?</label>
+                        <select id="occasion" class="form-control">
+                            <option>Casual Day Out</option>
+                            <option>Work / Office</option>
+                            <option>Business Meeting</option>
+                            <option>Formal Event / Gala</option>
+                            <option>Date Night</option>
+                            <option>Family Gathering</option>
+                            <option>Outdoor Activity</option>
+                            <option>Gym / Sports</option>
+                            <option>Relaxing at Home</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" id="get-suggestion-btn">Suggest a Scent</button>
+                    <div class="spinner" id="suggestion-spinner"></div>
+                    <div id="suggestion-result">
+                        <p>I'd recommend:</p><h3 id="suggested-perfume-name">-</h3><p id="suggested-perfume-notes">-</p>
+                        <button class="btn btn-primary" id="wear-scent-btn" style="margin-top: 1rem;">Wear this Scent</button>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="collection" class="app-section">
+                <div class="section-header"><h2>My Perfume Collection</h2><p>Your personal library of fragrances.</p></div>
+                <div style="text-align: center; margin-bottom: 2rem;"><button class="btn btn-primary" id="add-perfume-btn">Add New Perfume</button></div>
+                <div id="perfume-collection-grid" class="card-grid"></div>
+            </section>
+            
+            <section id="diary" class="app-section">
+                <div class="section-header"><h2>Scent Diary</h2><p>A history of your scent journey.</p></div>
+                <div id="diary-entries"></div>
+            </section>
+
+            <section id="analytics" class="app-section">
+                <div class="section-header"><h2>Analytics</h2><p>Discover insights into your fragrance habits.</p></div>
+                <div class="analytics-grid">
+                    <div class="chart-container">
+                        <h3 class="chart-title">Most Worn Perfumes</h3>
+                        <div id="most-worn-chart" class="bar-chart"></div>
+                    </div>
+                    <div class="chart-container">
+                        <h3 class="chart-title">Usage by Occasion</h3>
+                        <div id="occasion-pie-chart" class="pie-chart"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <div id="perfume-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 id="modal-title">Add Perfume</h2><span class="close-button">&times;</span></div>
+            <form id="perfume-form">
+                <input type="hidden" id="perfume-id">
+                <div class="form-group"><label for="perfume-name">Perfume Name</label><input type="text" id="perfume-name" class="form-control" required></div>
+                <div class="form-group"><label for="perfume-brand">Brand</label><input type="text" id="perfume-brand" class="form-control" required></div>
+                <div class="form-group"><label for="perfume-notes">Key Notes (Optional)</label><textarea id="perfume-notes" class="form-control" placeholder="Leave blank for AI to generate..."></textarea></div>
+                <button type="submit" class="btn btn-primary">Save Perfume</button>
+                <div class="spinner" id="perfume-ai-spinner"></div>
+            </form>
+        </div>
+    </div>
+    
+    <div id="diary-note-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2>Edit Diary Note</h2><span class="close-button">&times;</span></div>
+            <form id="diary-note-form">
+                <input type="hidden" id="diary-entry-id">
+                <div class="form-group"><label for="diary-note-text">Your thoughts:</label><textarea id="diary-note-text" class="form-control"></textarea></div>
+                <button type="submit" class="btn btn-primary">Save Note</button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, collection, addDoc, onSnapshot, query, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA8F-nOp1wLaY4aA1uEpkzHC0fBfaqQxT0",
+            authDomain: "scentdiary-9db1b.firebaseapp.com",
+            projectId: "scentdiary-9db1b",
+            storageBucket: "scentdiary-9db1b.firebasestorage.app",
+            messagingSenderId: "541528312392",
+            appId: "1:541528312392:web:af02e06d7515d9b5be267d"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let perfumeCollection = [];
+        let scentDiary = [];
+        let currentUser = null;
+        let suggestedScent = null;
+        let unsubscribeCollection = null;
+        let unsubscribeDiary = null;
+        const GOOGLE_AI_API_KEY = 'AIzaSyBqkuJwIu8_ZAYLLcTYAhFSim8DCWLOiaI';
+
+        const authScreen = document.getElementById('auth-screen');
+        const appScreen = document.getElementById('app-screen');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const authError = document.getElementById('auth-error');
+        const collectionGrid = document.getElementById('perfume-collection-grid');
+        const diaryEntriesContainer = document.getElementById('diary-entries');
+
+        window.toggleAuthForms = () => {
+            loginForm.classList.toggle('active');
+            registerForm.classList.toggle('active');
+            authError.textContent = '';
+        };
+
+        loginForm.addEventListener('submit', e => { e.preventDefault(); signInWithEmailAndPassword(auth, loginForm['login-email'].value, loginForm['login-password'].value).catch(error => authError.textContent = error.message); });
+        registerForm.addEventListener('submit', e => { e.preventDefault(); createUserWithEmailAndPassword(auth, registerForm['register-email'].value, registerForm['register-password'].value).catch(error => authError.textContent = error.message); });
+        document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+
+        onAuthStateChanged(auth, user => {
+            if (user) {
+                currentUser = user;
+                authScreen.style.display = 'none'; appScreen.style.display = 'block';
+                document.getElementById('user-email-display').textContent = user.email;
+                initializeAppLogic();
+            } else {
+                currentUser = null;
+                authScreen.style.display = 'flex'; appScreen.style.display = 'none';
+                if (unsubscribeCollection) unsubscribeCollection();
+                if (unsubscribeDiary) unsubscribeDiary();
+                perfumeCollection = []; scentDiary = [];
+                renderCollection(); renderDiary();
+            }
+        });
+
+        const initializeAppLogic = () => {
+            if (!currentUser) return;
+            const collectionRef = collection(db, "users", currentUser.uid, "collection");
+            unsubscribeCollection = onSnapshot(query(collectionRef), snapshot => {
+                perfumeCollection = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderCollection();
+            });
+            const diaryRef = collection(db, "users", currentUser.uid, "diary");
+            unsubscribeDiary = onSnapshot(query(diaryRef), snapshot => {
+                scentDiary = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderDiary();
+                if (document.querySelector('#analytics.active')) renderAnalytics();
+            });
+        };
+
+        const renderCollection = () => {
+            collectionGrid.innerHTML = '';
+            if (perfumeCollection.length === 0) { collectionGrid.innerHTML = '<p style="text-align: center; color: var(--secondary-text-color); grid-column: 1 / -1;">Your collection is empty.</p>'; return; }
+            perfumeCollection.forEach(p => {
+                const card = document.createElement('div'); card.className = 'card';
+                card.innerHTML = `<h3>${p.name} <small>${p.brand}</small></h3><p>${p.notes}</p><div class="card-actions"><button class="btn btn-secondary" onclick="app.openPerfumeModal(app.getPerfumeById('${p.id}'))">Edit</button><button class="btn btn-danger" onclick="app.deletePerfume('${p.id}')">Delete</button></div>`;
+                collectionGrid.appendChild(card);
+            });
+        };
+        
+        const renderDiary = () => {
+            diaryEntriesContainer.innerHTML = '';
+            if (scentDiary.length === 0) { diaryEntriesContainer.innerHTML = '<p style="text-align: center; color: var(--secondary-text-color); grid-column: 1 / -1;">Your diary is empty.</p>'; return; }
+            const sortedDiary = [...scentDiary].sort((a, b) => new Date(b.date) - new Date(a.date));
+            sortedDiary.forEach(e => {
+                const entryDiv = document.createElement('div'); entryDiv.className = 'diary-entry';
+                const entryDate = new Date(e.date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+                entryDiv.innerHTML = `<h4>${e.perfume.name} <small style="display: block; font-weight: 400; color: var(--secondary-text-color);">${e.perfume.brand}</small></h4><p><strong>Worn on:</strong> ${entryDate}</p><p><strong>Occasion:</strong> ${e.occasion}</p><p style="flex-grow: 1;"><strong>Notes:</strong> <span>${e.note || '<em>No notes.</em>'}</span></p><div class="card-actions"><button class="btn btn-secondary" onclick="app.openDiaryNoteModal(app.getDiaryEntryById('${e.id}'))">Note</button><button class="btn btn-danger" onclick="app.deleteDiaryEntry('${e.id}')">Delete</button></div>`;
+                diaryEntriesContainer.appendChild(entryDiv);
+            });
+        };
+        
+        const renderAnalytics = () => {
+            renderMostWornChart();
+            renderOccasionPieChart();
+        };
+
+        const renderMostWornChart = () => {
+            const container = document.getElementById('most-worn-chart'); container.innerHTML = '';
+            if (scentDiary.length === 0) { container.innerHTML = '<p>No data to analyze.</p>'; return; }
+            const counts = scentDiary.reduce((acc, entry) => { acc[entry.perfume.name] = (acc[entry.perfume.name] || 0) + 1; return acc; }, {});
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            const max = sorted[0]?.[1] || 1;
+            sorted.forEach(([name, count]) => {
+                const bar = document.createElement('div'); bar.className = 'bar';
+                const width = (count / max) * 100;
+                bar.innerHTML = `<div class="bar-label" title="${name}">${name}</div><div class="bar-fill" style="width: ${width}%;">${count}</div>`;
+                container.appendChild(bar);
+            });
+        };
+
+        const renderOccasionPieChart = () => {
+            const container = document.getElementById('occasion-pie-chart'); container.innerHTML = '';
+            if (scentDiary.length === 0) { container.innerHTML = '<p>No data to analyze.</p>'; return; }
+            const counts = scentDiary.reduce((acc, entry) => { acc[entry.occasion] = (acc[entry.occasion] || 0) + 1; return acc; }, {});
+            const data = Object.entries(counts); const total = data.reduce((sum, [, count]) => sum + count, 0);
+            const pieEl = document.createElement('div'); pieEl.className = 'pie';
+            const legendEl = document.createElement('div'); legendEl.className = 'pie-legend';
+            let gradient = ''; let angle = 0; const colors = ['#E6B33D', '#4caf50', '#9c27b0', '#f44336', '#2196F3', '#FF5722', '#607D8B', '#009688'];
+            data.forEach(([occasion, count], i) => {
+                const p = (count / total) * 100; const color = colors[i % colors.length]; const a = (p / 100) * 360;
+                gradient += `${color} ${angle}deg ${angle + a}deg, `; angle += a;
+                legendEl.innerHTML += `<div class="legend-item"><div class="legend-color" style="background-color: ${color};"></div><span>${occasion} (${p.toFixed(1)}%)</span></div>`;
+            });
+            pieEl.style.backgroundImage = `conic-gradient(${gradient.slice(0, -2)})`;
+            container.appendChild(pieEl); container.appendChild(legendEl);
+        };
+
+        const addPerfume = async (perfume) => await addDoc(collection(db, "users", currentUser.uid, "collection"), perfume);
+        const updatePerfume = async (id, perfume) => await updateDoc(doc(db, "users", currentUser.uid, "collection", id), perfume);
+        const deletePerfume = async (id) => await deleteDoc(doc(db, "users", currentUser.uid, "collection", id));
+        const addDiaryEntry = async (entry) => await addDoc(collection(db, "users", currentUser.uid, "diary"), entry);
+        const updateDiaryEntry = async (id, data) => await updateDoc(doc(db, "users", currentUser.uid, "diary", id), data);
+        const deleteDiaryEntry = async (id) => await deleteDoc(doc(db, "users", currentUser.uid, "diary", id));
+        
+        document.getElementById('app-nav').addEventListener('click', e => {
+            if (e.target.tagName === 'A') {
+                document.querySelectorAll('#app-nav a').forEach(a => a.classList.remove('active'));
+                document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active'));
+                e.target.classList.add('active');
+                const targetSection = document.querySelector(e.target.hash);
+                targetSection.classList.add('active');
+                if (targetSection.id === 'analytics') renderAnalytics();
+            }
+        });
+        
+        const perfumeModal = document.getElementById('perfume-modal');
+        const diaryNoteModal = document.getElementById('diary-note-modal');
+        const openModal = (modal) => modal.style.display = 'block';
+        const closeModal = (modal) => modal.style.display = 'none';
+        document.querySelectorAll('.modal .close-button').forEach(btn => btn.addEventListener('click', (e) => closeModal(e.target.closest('.modal'))));
+        window.addEventListener('click', e => { if(e.target.classList.contains('modal')) closeModal(e.target); });
+
+        document.getElementById('add-perfume-btn').addEventListener('click', () => window.app.openPerfumeModal());
+        document.getElementById('perfume-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const id = perfumeModal.querySelector('#perfume-id').value;
+            const name = perfumeModal.querySelector('#perfume-name').value;
+            const brand = perfumeModal.querySelector('#perfume-brand').value;
+            let notes = perfumeModal.querySelector('#perfume-notes').value;
+            const spinner = perfumeModal.querySelector('#perfume-ai-spinner');
+            const data = { name, brand };
+            if (!notes) {
+                spinner.style.display = 'block';
+                try {
+                    const prompt = `Generate a brief, one-sentence description of the key notes for a perfume named "${name}" by "${brand}". Only return the description.`;
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${GOOGLE_AI_API_KEY}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+                    const result = await res.json();
+                    notes = result.candidates[0].content.parts[0].text.trim();
+                } catch (error) { console.error("AI notes failed:", error); notes = "Notes not generated."; } 
+                finally { spinner.style.display = 'none'; }
+            }
+            data.notes = notes;
+            if (id) { await updatePerfume(id, data); } else { await addPerfume(data); }
+            closeModal(perfumeModal);
+        });
+        
+        document.getElementById('diary-note-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const id = diaryNoteModal.querySelector('#diary-entry-id').value;
+            const note = diaryNoteModal.querySelector('#diary-note-text').value;
+            await updateDiaryEntry(id, { note });
+            closeModal(diaryNoteModal);
+        });
+
+        document.getElementById('get-suggestion-btn').addEventListener('click', async () => {
+            if (perfumeCollection.length === 0) { alert('Add a perfume first.'); return; }
+            const spinner = document.getElementById('suggestion-spinner');
+            const resultDiv = document.getElementById('suggestion-result');
+            spinner.style.display = 'block'; resultDiv.style.display = 'none';
+            try {
+                const occasion = document.getElementById('occasion').value;
+                const list = JSON.stringify(perfumeCollection.map(p => ({ name: p.name, brand: p.brand, notes: p.notes })));
+                const prompt = `You are a perfume expert. First, find the current weather in Mashhad, Iran. Then, from this list: ${list}, suggest the single best one for: Occasion: "${occasion}", considering the weather you found. Your response MUST ONLY be the name of the perfume, with no extra text.`;
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${GOOGLE_AI_API_KEY}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+                const result = await res.json();
+                const name = result.candidates[0].content.parts[0].text.trim();
+                suggestedScent = perfumeCollection.find(p => p.name.toLowerCase().trim() === name.toLowerCase().trim());
+                if (suggestedScent) {
+                    resultDiv.querySelector('#suggested-perfume-name').textContent = suggestedScent.name;
+                    resultDiv.querySelector('#suggested-perfume-notes').textContent = suggestedScent.notes;
+                    resultDiv.style.display = 'block';
+                } else { throw new Error(`AI suggested a perfume not in collection: "${name}"`); }
+            } catch (error) { console.error('Suggestion Error:', error); alert(`Failed to get suggestion: ${error.message}`); } 
+            finally { spinner.style.display = 'none'; }
+        });
+
+        document.getElementById('wear-scent-btn').addEventListener('click', () => {
+            if (suggestedScent) {
+                const newEntry = { date: new Date().toISOString(), perfume: { id: suggestedScent.id, name: suggestedScent.name, brand: suggestedScent.brand }, occasion: document.getElementById('occasion').value, weather: 'AI Determined', note: '' };
+                addDiaryEntry(newEntry);
+                alert(`${suggestedScent.name} added to diary!`);
+                document.getElementById('suggestion-result').style.display = 'none'; suggestedScent = null;
+            }
+        });
+
+        window.app = {
+            openPerfumeModal: (perfume = null) => {
+                const form = document.getElementById('perfume-form'); form.reset();
+                perfumeModal.querySelector('#modal-title').textContent = perfume ? 'Edit Perfume' : 'Add Perfume';
+                perfumeModal.querySelector('#perfume-id').value = perfume ? perfume.id : '';
+                if(perfume) {
+                    perfumeModal.querySelector('#perfume-name').value = perfume.name;
+                    perfumeModal.querySelector('#perfume-brand').value = perfume.brand;
+                    perfumeModal.querySelector('#perfume-notes').value = perfume.notes;
+                }
+                openModal(perfumeModal);
+            },
+            openDiaryNoteModal: (entry) => {
+                diaryNoteModal.querySelector('#diary-entry-id').value = entry.id;
+                diaryNoteModal.querySelector('#diary-note-text').value = entry.note || '';
+                openModal(diaryNoteModal);
+            },
+            deletePerfume: id => { if(confirm('Delete this perfume?')) deletePerfume(id); },
+            deleteDiaryEntry: id => { if(confirm('Delete this entry?')) deleteDiaryEntry(id); },
+            getPerfumeById: id => perfumeCollection.find(p => p.id === id),
+            getDiaryEntryById: id => scentDiary.find(e => e.id === id),
+        };
+    </script>
+</body>
+</html>
+
